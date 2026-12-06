@@ -337,7 +337,7 @@ resource "azurerm_dev_test_global_vm_shutdown_schedule" "host" {
 # ---------- Access to the hosts ----------
 # Entra ID sign-in to the VMs needs these, in addition to the application group assignment.
 resource "azurerm_role_assignment" "users_login" {
-  for_each             = toset(var.user_group_object_ids)
+  for_each             = var.host_count > 0 ? toset(var.user_group_object_ids) : toset([])
   scope                = var.resource_group_id
   role_definition_name = "Virtual Machine User Login"
   principal_id         = each.value
@@ -345,7 +345,7 @@ resource "azurerm_role_assignment" "users_login" {
 }
 
 resource "azurerm_role_assignment" "admins_login" {
-  for_each             = toset(var.admin_group_object_ids)
+  for_each             = var.host_count > 0 ? toset(var.admin_group_object_ids) : toset([])
   scope                = var.resource_group_id
   role_definition_name = "Virtual Machine Administrator Login"
   principal_id         = each.value
