@@ -7,7 +7,7 @@ from verify import check
 def fake_runner(responses: dict[tuple[str, ...], tuple[int, object, str]]):
     def run(cmd: list[str]) -> tuple[int, str, str]:
         for key, (rc, payload, err) in responses.items():
-            if all(part in cmd for part in key):
+            if all(any(part in arg for arg in cmd) for part in key):
                 out = json.dumps(payload) if payload is not None else ""
                 return rc, out, err
         return 1, "", f"unexpected command: {cmd}"
@@ -20,12 +20,12 @@ class VerifyTests(unittest.TestCase):
         runner = fake_runner(
             {
                 ("hostpool", "show"): (0, {"name": "vdpool-avd", "hostPoolType": "Pooled"}, ""),
-                ("sessionhost", "list"): (
+                ("rest", "/sessionHosts?"): (
                     0,
-                    [{"name": "avdsh-001", "status": "Available"}, {"name": "avdsh-002", "status": "Available"}],
+                    {"value": [{"properties": {"status": "Available"}}, {"properties": {"status": "Available"}}]},
                     "",
                 ),
-                ("scaling-plan", "show"): (0, {"name": "vdscaling-avd"}, ""),
+                ("rest", "/scalingPlans/"): (0, {"name": "vdscaling-avd"}, ""),
                 ("share-rm", "show"): (0, {"name": "profiles"}, ""),
             }
         )
@@ -44,8 +44,8 @@ class VerifyTests(unittest.TestCase):
         runner = fake_runner(
             {
                 ("hostpool", "show"): (0, {"name": "vdpool-avd", "hostPoolType": "Pooled"}, ""),
-                ("sessionhost", "list"): (0, [{"name": "avdsh-001", "status": "Unavailable"}], ""),
-                ("scaling-plan", "show"): (0, {"name": "vdscaling-avd"}, ""),
+                ("rest", "/sessionHosts?"): (0, {"value": [{"properties": {"status": "Unavailable"}}]}, ""),
+                ("rest", "/scalingPlans/"): (0, {"name": "vdscaling-avd"}, ""),
             }
         )
         results = check.verify_deployment(
@@ -63,7 +63,6 @@ class VerifyTests(unittest.TestCase):
         runner = fake_runner(
             {
                 ("hostpool", "show"): (0, {"name": "vdpool-pers", "hostPoolType": "Personal"}, ""),
-                ("sessionhost", "list"): (0, [], ""),
             }
         )
         results = check.verify_deployment(

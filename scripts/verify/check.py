@@ -64,38 +64,51 @@ def verify_deployment(
     if not ok or not isinstance(hp, dict):
         results.append(CheckResult("avd.host_pool", "fail", f"host pool {host_pool_name} not found: {err}"))
         return results
-    hp_type = hp.get("hostPoolType", "unknown")
+    hp_type = hp.get("hostPoolType") or (hp.get("properties") or {}).get("hostPoolType") or "unknown"
+    hp_id = hp.get("id") or f"/subscriptions/{{subscriptionId}}/resourceGroups/{resource_group}/providers/Microsoft.DesktopVirtualization/hostPools/{host_pool_name}"
     results.append(CheckResult("avd.host_pool", "pass", f"{host_pool_name} ({hp_type})"))
 
-    ok, hosts, err = _az_json(
-        runner,
-        ["desktopvirtualization", "sessionhost", "list", "-g", resource_group, "--host-pool-name", host_pool_name],
-    )
     if expected_host_count == 0:
         results.append(CheckResult("avd.session_hosts", "skip", "expected_host_count is 0"))
-    elif not ok or not isinstance(hosts, list):
-        results.append(CheckResult("avd.session_hosts", "fail", f"could not list session hosts: {err}"))
     else:
-        available = [h for h in hosts if h.get("status") == "Available"]
-        if len(available) >= expected_host_count:
-            results.append(
-                CheckResult("avd.session_hosts", "pass", f"{len(available)}/{expected_host_count} Available")
-            )
+        ok, hosts_resp, err = _az_json(
+            runner,
+            ["rest", "--method", "get", "--url", f"{hp_id}/sessionHosts?api-version=2024-04-03"],
+        )
+        hosts = hosts_resp.get("value", []) if isinstance(hosts_resp, dict) else hosts_resp
+        if not ok or not isinstance(hosts, list):
+            results.append(CheckResult("avd.session_hosts", "fail", f"could not list session hosts: {err}"))
         else:
-            results.append(
-                CheckResult(
-                    "avd.session_hosts",
-                    "fail",
-                    f"only {len(available)}/{expected_host_count} session hosts Available (found {len(hosts)} total)",
+            available = [
+                h for h in hosts
+                if (h.get("status") or (h.get("properties") or {}).get("status")) == "Available"
+            ]
+            if len(available) >= expected_host_count:
+                results.append(
+                    CheckResult("avd.session_hosts", "pass", f"{len(available)}/{expected_host_count} Available")
                 )
-            )
+            else:
+                results.append(
+                    CheckResult(
+                        "avd.session_hosts",
+                        "fail",
+                        f"only {len(available)}/{expected_host_count} session hosts Available (found {len(hosts)} total)",
+                    )
+                )
 
     if hp_type != "Pooled" or not scaling_plan_name:
         results.append(CheckResult("avd.scaling_plan", "skip", f"not applicable (hostPoolType={hp_type})"))
     else:
+        rg_prefix = hp_id.split("/providers/")[0]
         ok, sp, err = _az_json(
             runner,
-            ["desktopvirtualization", "scaling-plan", "show", "-g", resource_group, "-n", scaling_plan_name],
+            [
+                "rest",
+                "--method",
+                "get",
+                "--url",
+                f"{rg_prefix}/providers/Microsoft.DesktopVirtualization/scalingPlans/{scaling_plan_name}?api-version=2024-04-03",
+            ],
         )
         if ok and isinstance(sp, dict):
             results.append(CheckResult("avd.scaling_plan", "pass", scaling_plan_name))
