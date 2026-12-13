@@ -27,4 +27,6 @@ jobs:
       npm-audit: true
       pip-audit: true
       dependency-review: true
-      codeql-languages: 'python,actions'
+      # GitHub CodeQL Default Setup is already active on avd-hcl.
+      codeql-languages: ''
+      trivy-ignores: '.trivyignore.yaml'

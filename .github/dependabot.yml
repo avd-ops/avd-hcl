@@ -22,17 +22,6 @@ updates:
       - "/environments/example/01-platform"
       - "/environments/example/03-host-pool"
       - "/github/repos/avd-hcl"
-      - "/modules/azure-local-session-hosts"
-      - "/modules/control-plane"
-      - "/modules/foundation"
-      - "/modules/fslogix-storage"
-      - "/modules/hub-network"
-      - "/modules/key-vault"
-      - "/modules/monitoring"
-      - "/modules/near-zero-siem"
-      - "/modules/network"
-      - "/modules/power-platform-policy"
-      - "/modules/session-hosts"
     schedule:
       interval: "weekly"
     groups:
