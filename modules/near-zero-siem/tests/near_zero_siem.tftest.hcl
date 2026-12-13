@@ -63,7 +63,7 @@ run "compaction_write_once_and_lifecycle" {
 
   variables {
     enable_compacted_parquet_container = true
-    compaction_principal_id            = "11111111-2222-3333-4444-555555555555"
+    compaction_principal_id            = "00000000-0000-0000-0000-000000000011"
     cool_after_days                    = 30
   }
 

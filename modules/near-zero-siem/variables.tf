@@ -144,12 +144,6 @@ variable "compaction_principal_id" {
   default     = null
 }
 
-variable "compaction_principal_type" {
-  description = "Principal type for compaction_principal_id (ServicePrincipal, User, Group, etc.)."
-  type        = string
-  default     = "ServicePrincipal"
-}
-
 variable "cool_after_days" {
   description = "Days before moving compacted Parquet block blobs to Cool tier (>= 30; never applied to raw-logs append blobs)."
   type        = number
