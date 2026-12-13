@@ -19,7 +19,7 @@ output "cold_lake_storage_account_name" {
 }
 
 output "raw_logs_container_name" {
-  description = "Name of the raw-logs append-blob container, or null when cold lake is disabled."
+  description = "Name of the optional raw-logs staging container when enabled, else null."
   value       = try(azurerm_storage_container.raw_logs[0].name, null)
 }
 
@@ -34,14 +34,14 @@ output "c33_near_zero_siem_outputs" {
     dailyQuotaGb                    = var.daily_quota_gb
     retentionDays                   = var.retention_in_days
     coldLakeEnabled                 = var.enable_cold_lake
-    coldLakeSharedKeysDisabled      = var.enable_cold_lake
+    coldLakeSharedKeysDisabled      = var.enable_cold_lake ? !azurerm_storage_account.cold_lake[0].shared_access_key_enabled : false
     coldLakeNetworkDefaultAction    = "Deny"
-    coldLakeContainers              = var.enable_cold_lake ? (var.enable_compacted_parquet_container ? ["raw-logs", "compacted-parquet"] : ["raw-logs"]) : []
+    coldLakeContainers              = var.enable_cold_lake ? concat(["insights-activity-logs"], var.enable_raw_logs_container ? ["raw-logs"] : [], var.enable_compacted_parquet_container ? ["compacted-parquet"] : []) : []
     compactionEnabled               = var.enable_compacted_parquet_container
     auxTablesEnabled                = var.aux_tables_enabled
     activityLogAlertRulePreflightOk = (var.existing_activity_log_alert_count + length(local.alert_ops)) <= var.activity_log_alert_ceiling
-    defenderPortalLinked            = var.defender_portal_linked
-    sentinelDataLakeAttached        = var.sentinel_data_lake_attached
+    defenderPortalLinked            = var.attest_defender_portal_state ? var.defender_portal_linked : null
+    sentinelDataLakeAttached        = var.attest_defender_portal_state ? var.sentinel_data_lake_attached : null
     unsupportedInCloud              = local.unsupported_in_cloud
   }
 }

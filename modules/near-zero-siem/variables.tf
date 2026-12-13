@@ -76,10 +76,22 @@ variable "sentinel_data_lake_attached" {
   default     = false
 }
 
+variable "attest_defender_portal_state" {
+  description = "Explicit operator attestation confirming tenant Defender portal and Sentinel Data Lake state before enabling Sentinel."
+  type        = bool
+  default     = false
+}
+
 variable "billing_account_read_access" {
   description = "Whether Billing Account Reader preflight verified existing PAYG Log Analytics consumption."
   type        = bool
-  default     = true
+  default     = false
+}
+
+variable "block_on_unverified_billing_read" {
+  description = "Fail plan when billing_account_read_access is false and daily_quota_gb > 0.02 (default aligns to Bicep warn/tighten via preflight)."
+  type        = bool
+  default     = false
 }
 
 variable "existing_billing_account_payg_gb" {
@@ -103,9 +115,15 @@ variable "estimated_burst_gb" {
 }
 
 variable "enable_cold_lake" {
-  description = "Deploy the separated Standard_LRS cold-lake Blob storage account (raw-logs container)."
+  description = "Deploy the separated Standard_LRS cold-lake Blob storage account for Azure Monitor insights-* exports."
   type        = bool
   default     = true
+}
+
+variable "enable_raw_logs_container" {
+  description = "Create optional raw-logs staging container inside the cold-lake account (off by default; Azure Monitor writes natively to insights-activity-logs and insights-logs-*)."
+  type        = bool
+  default     = false
 }
 
 variable "export_activity_to_blob" {
@@ -118,6 +136,18 @@ variable "enable_compacted_parquet_container" {
   description = "Create optional compacted-parquet container, write-once custom role, and Cool tiering on block blobs."
   type        = bool
   default     = false
+}
+
+variable "compaction_principal_id" {
+  description = "Optional object ID granted the ABAC-conditioned write-once compaction role on compacted-parquet."
+  type        = string
+  default     = null
+}
+
+variable "compaction_principal_type" {
+  description = "Principal type for compaction_principal_id (ServicePrincipal, User, Group, etc.)."
+  type        = string
+  default     = "ServicePrincipal"
 }
 
 variable "cool_after_days" {
@@ -182,6 +212,9 @@ variable "activity_log_alert_operations" {
   type        = list(string)
   default = [
     "Microsoft.Authorization/roleAssignments/write",
+    "Microsoft.Authorization/policyAssignments/write",
+    "Microsoft.Insights/diagnosticSettings/write",
+    "Microsoft.Insights/diagnosticSettings/delete",
   ]
 }
 

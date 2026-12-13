@@ -1,17 +1,19 @@
 # Adapted from avd-landing-zone (MIT, commit 0a212eb), planes/security/bicep/modules/near-zero-siem.bicep and activity-diagnostics.bicep; see CREDITS.md.
 # Changes: written in Terraform on azurerm ~> 5.10 with preflight preconditions for Sentinel Data Lake, billing-account headroom, and Activity Log Alert quota.
+# Provider note: callers using azurerm against shared_access_key_enabled = false + Deny should set storage_use_azuread = true on provider "azurerm".
 
 locals {
   clean_prefix = replace(var.prefix, "-", "")
   suffix       = substr(sha1("${var.subscription_id}/${var.resource_group_name}/${var.prefix}"), 0, 8)
   storage_name = substr("st${local.clean_prefix}${local.suffix}", 0, 24)
+  rg_scope     = "${var.subscription_id}/resourceGroups/${var.resource_group_name}"
   alert_ops    = var.enable_activity_log_alerts ? toset(var.activity_log_alert_operations) : toset([])
 
   projected_billing_gb = var.existing_billing_account_payg_gb + (var.daily_quota_gb * 31) + var.estimated_burst_gb
   effective_cap_ok = var.billing_account_read_access ? (
     local.projected_billing_gb <= 5.0
     ) : (
-    var.daily_quota_gb <= 0.02
+    !var.block_on_unverified_billing_read || var.daily_quota_gb <= 0.02
   )
 
   capability_candidates = ["sentinel", "office-activity", "auxiliary-logs", "prompt-shields"]
@@ -40,12 +42,17 @@ resource "azurerm_log_analytics_workspace" "siem" {
   retention_in_days            = var.retention_in_days
   daily_quota_gb               = var.daily_quota_gb
   local_authentication_enabled = false
-  tags                         = var.tags
+  tags                         = merge(var.tags, { "avd-siem-role" = "siem-workspace" })
 
   lifecycle {
     precondition {
-      condition     = !var.enable_sentinel || (!var.defender_portal_linked && !var.sentinel_data_lake_attached)
-      error_message = "enable_sentinel=true is blocked when defender_portal_linked or sentinel_data_lake_attached is active."
+      condition     = !var.enable_sentinel || (var.attest_defender_portal_state && !var.defender_portal_linked && !var.sentinel_data_lake_attached)
+      error_message = "enable_sentinel=true requires attest_defender_portal_state=true and neither defender_portal_linked nor sentinel_data_lake_attached active."
+    }
+
+    precondition {
+      condition     = var.cloud != "usgov" || !var.enable_sentinel || contains(var.usgov_supported_capabilities, "sentinel")
+      error_message = "enable_sentinel=true requires verified sentinel support in usgov_supported_capabilities."
     }
 
     precondition {
@@ -74,7 +81,7 @@ resource "azurerm_storage_account" "cold_lake" {
   shared_access_key_enabled       = false
   default_to_oauth_authentication = true
   allow_nested_items_to_be_public = false
-  tags                            = var.tags
+  tags                            = merge(var.tags, { "avd-siem-role" = "cold-lake" })
 
   network_rules {
     default_action             = "Deny"
@@ -93,7 +100,7 @@ resource "azurerm_storage_account" "cold_lake" {
 }
 
 resource "azurerm_storage_container" "raw_logs" {
-  count                 = var.enable_cold_lake ? 1 : 0
+  count                 = var.enable_cold_lake && var.enable_raw_logs_container ? 1 : 0
   name                  = "raw-logs"
   storage_account_id    = azurerm_storage_account.cold_lake[0].id
   container_access_type = "private"
@@ -129,10 +136,11 @@ resource "azurerm_storage_management_policy" "cold_lake" {
 }
 
 # Write-once compaction role: grants blobs/add/action without blobs/write (overwrite) or delete.
+# Caveat: blobs/add/action also permits Append Block and Snapshot operations; pair with container-scoped ABAC and no secondary write role.
 resource "azurerm_role_definition" "compacted_write_once" {
   count       = var.enable_cold_lake && var.enable_compacted_parquet_container ? 1 : 0
   name        = "${var.prefix}-compacted-parquet-writeonce"
-  scope       = azurerm_storage_account.cold_lake[0].id
+  scope       = local.rg_scope
   description = "Write-once compaction access on compacted-parquet without overwrite or delete permissions."
 
   permissions {
@@ -142,7 +150,16 @@ resource "azurerm_role_definition" "compacted_write_once" {
     not_data_actions = ["Microsoft.Storage/storageAccounts/blobServices/containers/blobs/write", "Microsoft.Storage/storageAccounts/blobServices/containers/blobs/delete"]
   }
 
-  assignable_scopes = [azurerm_storage_account.cold_lake[0].id]
+  assignable_scopes = [local.rg_scope]
+}
+
+resource "azurerm_role_assignment" "compacted_write_once" {
+  count              = var.enable_cold_lake && var.enable_compacted_parquet_container && var.compaction_principal_id != null ? 1 : 0
+  scope              = azurerm_storage_account.cold_lake[0].id
+  role_definition_id = azurerm_role_definition.compacted_write_once[0].role_definition_resource_id
+  principal_id       = var.compaction_principal_id
+  condition          = "@Resource[Microsoft.Storage/storageAccounts/blobServices/containers:name] StringEquals 'compacted-parquet'"
+  condition_version  = "2.0"
 }
 
 resource "azurerm_monitor_diagnostic_setting" "subscription_activity" {
