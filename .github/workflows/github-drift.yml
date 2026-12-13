@@ -64,7 +64,7 @@ jobs:
           terraform_wrapper: false
       - name: Azure sign-in
         run: echo "azure sign-in" > "$OUT/step"
-      - uses: azure/login@v2
+      - uses: azure/login@v3
         with:
           client-id: ${{ vars.DRIFT_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
