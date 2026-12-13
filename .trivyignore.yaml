@@ -1,0 +1,22 @@
+# Path-scoped Trivy misconfiguration suppressions with documented justifications (avd-ops ADR 0038).
+misconfigurations:
+  - id: GIT-0001
+    paths:
+      - "github/modules/repo-settings/main.tf"
+    statement: "avd-hcl is an intentionally public open-source repository; var.visibility controls public/private per caller."
+  - id: GIT-0003
+    paths:
+      - "github/modules/repo-settings/main.tf"
+    statement: "Dependabot vulnerability alerts and security updates are enabled via separate github_repository_vulnerability_alerts and github_repository_dependabot_security_updates resources in the same module."
+  - id: AZU-0012
+    paths:
+      - "modules/fslogix-storage/main.tf"
+    statement: "FSLogix storage sets public_network_access = 'Disabled' and enforces private endpoint + private DNS preconditions."
+  - id: AZU-0012
+    paths:
+      - "modules/deploy-pipeline/main.tf"
+    statement: "Terraform state storage disables shared key access, enforces TLS 1.2 + OAuth + private containers, and stays reachable from GitHub-hosted Actions runners unless paired with self-hosted runners."
+  - id: AZU-0051
+    paths:
+      - "modules/network/main.tf"
+    statement: "Outbound TCP 1688 to Internet allows Azure KMS activation for session hosts when no hub firewall intercepts KMS traffic."
