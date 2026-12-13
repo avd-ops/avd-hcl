@@ -43,13 +43,18 @@ run "lab_defaults_and_cold_lake_isolation" {
   }
 
   assert {
-    condition     = length(azurerm_storage_container.compacted_parquet) == 0 && length(azurerm_storage_management_policy.cold_lake) == 0 && length(azurerm_role_definition.compacted_write_once) == 0
-    error_message = "Compaction container, lifecycle tiering, and write-once role stay off by default."
+    condition     = length(azurerm_storage_container.raw_logs) == 0 && length(azurerm_storage_container.compacted_parquet) == 0 && length(azurerm_storage_management_policy.cold_lake) == 0 && length(azurerm_role_definition.compacted_write_once) == 0
+    error_message = "Optional raw-logs, compaction container, lifecycle tiering, and write-once role stay off by default."
   }
 
   assert {
-    condition     = output.c33_near_zero_siem_outputs.dailyQuotaGb == 0.05 && !output.c33_near_zero_siem_outputs.defenderPortalLinked
-    error_message = "Redacted C33 nearZeroSiem output matches lab posture."
+    condition     = length(azurerm_monitor_activity_log_alert.admin_security) == 4 && azurerm_storage_account.cold_lake[0].tags["avd-siem-role"] == "cold-lake"
+    error_message = "Baseline deploys all 4 administrative Activity Log Alert operations and tags the cold-lake storage account."
+  }
+
+  assert {
+    condition     = output.c33_near_zero_siem_outputs.dailyQuotaGb == 0.05 && output.c33_near_zero_siem_outputs.defenderPortalLinked == null && contains(output.c33_near_zero_siem_outputs.coldLakeContainers, "insights-activity-logs") && !contains(output.c33_near_zero_siem_outputs.coldLakeContainers, "raw-logs")
+    error_message = "Redacted C33 nearZeroSiem output matches lab posture with nullable unattested Defender/Lake state and insights-activity-logs."
   }
 }
 
@@ -58,6 +63,7 @@ run "compaction_write_once_and_lifecycle" {
 
   variables {
     enable_compacted_parquet_container = true
+    compaction_principal_id            = "00000000-0000-0000-0000-000000000011"
     cool_after_days                    = 30
   }
 
@@ -69,6 +75,11 @@ run "compaction_write_once_and_lifecycle" {
   assert {
     condition     = contains(one(azurerm_role_definition.compacted_write_once[0].permissions).data_actions, "Microsoft.Storage/storageAccounts/blobServices/containers/blobs/add/action") && !contains(one(azurerm_role_definition.compacted_write_once[0].permissions).data_actions, "Microsoft.Storage/storageAccounts/blobServices/containers/blobs/write")
     error_message = "Compaction custom role grants blobs/add/action without blobs/write or delete."
+  }
+
+  assert {
+    condition     = azurerm_role_assignment.compacted_write_once[0].condition_version == "2.0" && strcontains(azurerm_role_assignment.compacted_write_once[0].condition, "compacted-parquet")
+    error_message = "Compaction role assignment binds ABAC condition v2.0 to compacted-parquet."
   }
 }
 
@@ -89,8 +100,9 @@ run "blocks_sentinel_when_data_lake_attached" {
   command = plan
 
   variables {
-    enable_sentinel             = true
-    sentinel_data_lake_attached = true
+    enable_sentinel              = true
+    attest_defender_portal_state = true
+    sentinel_data_lake_attached  = true
   }
 
   expect_failures = [
@@ -98,12 +110,26 @@ run "blocks_sentinel_when_data_lake_attached" {
   ]
 }
 
-run "blocks_unverified_billing_over_0_02" {
+run "blocks_sentinel_without_attestation" {
   command = plan
 
   variables {
-    billing_account_read_access = false
-    daily_quota_gb              = 0.05
+    enable_sentinel              = true
+    attest_defender_portal_state = false
+  }
+
+  expect_failures = [
+    azurerm_log_analytics_workspace.siem
+  ]
+}
+
+run "blocks_unverified_billing_over_0_02_when_strict" {
+  command = plan
+
+  variables {
+    billing_account_read_access      = false
+    block_on_unverified_billing_read = true
+    daily_quota_gb                   = 0.05
   }
 
   expect_failures = [
