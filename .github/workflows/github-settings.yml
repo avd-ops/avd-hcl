@@ -20,7 +20,7 @@ jobs:
     name: GitHub settings
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Lint the GitHub settings workflows (actionlint with shellcheck)
         env:
           ACTIONLINT_VERSION: 1.7.7
