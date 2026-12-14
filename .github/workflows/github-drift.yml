@@ -30,7 +30,7 @@ jobs:
       state: ${{ steps.check.outputs.state }}
       missing: ${{ steps.check.outputs.missing }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check the repository variables
         id: check
         env:
@@ -57,14 +57,14 @@ jobs:
         run: |
           echo "OUT=$RUNNER_TEMP/drift" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/drift" && echo "checkout" > "$RUNNER_TEMP/drift/step"
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: 1.16.6
           terraform_wrapper: false
       - name: Azure sign-in
         run: echo "azure sign-in" > "$OUT/step"
-      - uses: azure/login@v2
+      - uses: azure/login@v3
         with:
           client-id: ${{ vars.DRIFT_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
@@ -114,7 +114,7 @@ jobs:
           step=$(cat "$OUT/step" 2>/dev/null || echo "start")
           echo "failed" > "$OUT/outcome"
           echo "$step" > "$OUT/failed-step"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: drift
@@ -130,7 +130,7 @@ jobs:
     permissions:
       issues: write # the drift issue only; no Azure, no App token here
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         continue-on-error: true
         with:
           name: drift
