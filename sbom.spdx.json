@@ -5,7 +5,7 @@
   "name": "avd-ops/avd-hcl",
   "documentNamespace": "https://github.com/avd-ops/avd-hcl/sbom/spdx-2.3",
   "creationInfo": {
-    "created": "2026-12-13T18:17:48Z",
+    "created": "2026-12-14T14:22:08Z",
     "creators": [
       "Organization: avd-ops",
       "Tool: avd-ops-sbom-generator-1.1.0"
@@ -99,6 +99,23 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-Package-terraform-azure-azapi-2.14.0",
+      "name": "registry.terraform.io/azure/azapi",
+      "versionInfo": "2.14.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:terraform/azure/azapi@2.14.0"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-Package-terraform-hashicorp-azuread-3.10.0",
       "name": "registry.terraform.io/hashicorp/azuread",
       "versionInfo": "3.10.0",
@@ -116,23 +133,6 @@
       ]
     },
     {
-      "SPDXID": "SPDXRef-Package-terraform-hashicorp-azurerm-5.10.0",
-      "name": "registry.terraform.io/hashicorp/azurerm",
-      "versionInfo": "5.10.0",
-      "downloadLocation": "NOASSERTION",
-      "filesAnalyzed": false,
-      "licenseConcluded": "NOASSERTION",
-      "licenseDeclared": "NOASSERTION",
-      "copyrightText": "NOASSERTION",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceType": "purl",
-          "referenceLocator": "pkg:terraform/hashicorp/azurerm@5.10.0"
-        }
-      ]
-    },
-    {
       "SPDXID": "SPDXRef-Package-terraform-hashicorp-azurerm-5.14.0",
       "name": "registry.terraform.io/hashicorp/azurerm",
       "versionInfo": "5.14.0",
@@ -146,6 +146,23 @@
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
           "referenceLocator": "pkg:terraform/hashicorp/azurerm@5.14.0"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-terraform-hashicorp-azurerm-5.16.0",
+      "name": "registry.terraform.io/hashicorp/azurerm",
+      "versionInfo": "5.16.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:terraform/hashicorp/azurerm@5.16.0"
         }
       ]
     },
@@ -228,17 +245,22 @@
       "relatedSpdxElement": "SPDXRef-Package-avd-hcl"
     },
     {
+      "spdxElementId": "SPDXRef-Package-terraform-azure-azapi-2.14.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-avd-hcl"
+    },
+    {
       "spdxElementId": "SPDXRef-Package-terraform-hashicorp-azuread-3.10.0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-avd-hcl"
     },
     {
-      "spdxElementId": "SPDXRef-Package-terraform-hashicorp-azurerm-5.10.0",
+      "spdxElementId": "SPDXRef-Package-terraform-hashicorp-azurerm-5.14.0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-avd-hcl"
     },
     {
-      "spdxElementId": "SPDXRef-Package-terraform-hashicorp-azurerm-5.14.0",
+      "spdxElementId": "SPDXRef-Package-terraform-hashicorp-azurerm-5.16.0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-avd-hcl"
     },

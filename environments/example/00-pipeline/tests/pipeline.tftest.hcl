@@ -1,6 +1,12 @@
 # The root passes null access fields through, so the module's defaults apply.
 
 mock_provider "azurerm" {
+  mock_data "azurerm_client_config" {
+    defaults = {
+      tenant_id = "00000000-0000-0000-0000-000000000000"
+      object_id = "00000000-0000-0000-0000-000000000011"
+    }
+  }
   mock_data "azurerm_role_definition" {
     defaults = {
       role_definition_id = "00000000-0000-0000-0000-000000000099"
