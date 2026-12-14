@@ -30,7 +30,7 @@ jobs:
       state: ${{ steps.check.outputs.state }}
       missing: ${{ steps.check.outputs.missing }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check the repository variables
         id: check
         env:
@@ -57,7 +57,7 @@ jobs:
         run: |
           echo "OUT=$RUNNER_TEMP/drift" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/drift" && echo "checkout" > "$RUNNER_TEMP/drift/step"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: 1.16.6
