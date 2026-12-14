@@ -58,7 +58,7 @@ jobs:
           echo "OUT=$RUNNER_TEMP/drift" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/drift" && echo "checkout" > "$RUNNER_TEMP/drift/step"
       - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: 1.16.6
           terraform_wrapper: false
