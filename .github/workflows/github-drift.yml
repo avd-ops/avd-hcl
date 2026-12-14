@@ -114,7 +114,7 @@ jobs:
           step=$(cat "$OUT/step" 2>/dev/null || echo "start")
           echo "failed" > "$OUT/outcome"
           echo "$step" > "$OUT/failed-step"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: drift
