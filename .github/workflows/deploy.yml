@@ -90,7 +90,7 @@ jobs:
           terraform_version: "1.16.6"
           terraform_wrapper: false
       # az signs in for group lookups and the plan upload; Terraform gets its own OIDC tokens.
-      - uses: azure/login@v2
+      - uses: azure/login@v3
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
@@ -125,7 +125,7 @@ jobs:
         with:
           terraform_version: "1.16.6"
           terraform_wrapper: false
-      - uses: azure/login@v2
+      - uses: azure/login@v3
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
