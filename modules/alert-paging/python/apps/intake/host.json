@@ -1,0 +1,31 @@
+{
+  "version": "2.0",
+  "logging": {
+    "applicationInsights": {
+      "samplingSettings": {
+        "isEnabled": true,
+        "excludedTypes": "Request"
+      }
+    }
+  },
+  "extensionBundle": {
+    "id": "Microsoft.Azure.Functions.ExtensionBundle",
+    "version": "[4.*, 5.0.0)"
+  },
+  "extensions": {
+    "durableTask": {
+      "hubName": "%DURABLE_TASK_HUB_NAME%",
+      "storageProvider": {
+        "type": "AzureStorage",
+        "partitionCount": 1,
+        "controlQueueBufferThreshold": 32,
+        "maxQueuePollingInterval": "00:00:10"
+      }
+    },
+    "queues": {
+      "messageEncoding": "none",
+      "maxPollingInterval": "00:00:10",
+      "maxDequeueCount": 5
+    }
+  }
+}
