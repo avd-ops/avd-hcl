@@ -3,7 +3,7 @@ title: "Platform stage: modules and gotchas"
 summary: "What the platform stage builds, how each module maps to the landing zone's design, and what writing it in Terraform on azurerm 5 taught"
 topic: platform
 status: built-offline
-last_reviewed: 2026-10-21
+last_reviewed: 2026-12-15
 ---
 
 # Platform stage: modules and gotchas
@@ -197,3 +197,15 @@ import {
   in live sandbox batch `b20261117-2111-part3`, `vm_instance` exceeded the default 30m `azapi_resource`
   create timeout (raised to `60m`) and `03-host-pool` hit a scaling-plan RBAC 400 (`scaling_plan_enabled`
   now defaults to `false` when `host_placement = "azure-local"`).
+
+## Serverless Alert Paging (`modules/alert-paging/`)
+
+Implemented per `avd-ops` [Decision 0040](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0040-serverless-avd-alz-alert-paging.md) and [Serverless AVD and ALZ alert paging specification](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/concepts/serverless-alert-paging-spec.md):
+
+- **Split-surface Flex Consumption & isolated Storage:** Deploys three `512 MB` (`always-ready = 0`) Python Flex Consumption apps (`intake`, `ack`, `guard` at `3` / `2` / `1` max instances) across three isolated `Standard_LRS` (`shared_access_key_enabled = false`) Storage accounts (`stpaginghub`, `stpagingack`, `stpagingops`) and a Key Vault with exact secret-ID RBAC.
+- **`azurerm_function_app_flex_consumption` lessons caught offline:**
+  - `auth_settings_v2` requires a `login {}` block (`token_store_enabled = false`) even on webhook-only `Return401` apps (`intake` and `guard`), not only on `RedirectToLoginPage` (`ack`).
+  - `site_config.detailed_error_logging_enabled` is computed/read-only on Flex Consumption (`azurerm 5.16.0`) and cannot be explicitly set in HCL.
+  - Passing `CANARY_ALERT_RULE_ID = azurerm_monitor_metric_alert.canary.id` into `intake` `app_settings` creates a Terraform dependency cycle when `canary` scopes `intake.id`; compute the deterministic `metricAlerts` ARM ID in `locals` instead.
+- **Offline verification:** Verified Terraform plan/policy preconditions via `terraform test` (mocked `azurerm`, `azapi`, `azuread`), Python Check 1a lifecycle/ETag/Azurite tests, Check 2 negative auth/redaction tests, and Cloud Shell PowerShell/Bash parity runbooks; live Azure proving checks remain gated on written cost estimate and `go batch <id> $<total>`.
+
