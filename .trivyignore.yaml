@@ -20,6 +20,10 @@ misconfigurations:
     paths:
       - "modules/alert-paging/main.tf"
     statement: "VNet/NAT are excluded from the $0-$2/mo Flex Consumption tier; storage accounts disable shared key access, enforce TLS 1.2 + Entra OAuth + private containers, and allow Entra-authenticated Flex Consumption access."
+  - id: AZU-0013
+    paths:
+      - "modules/alert-paging/main.tf"
+    statement: "VNet/NAT are excluded from the $0-$2/mo Flex Consumption tier; Key Vault enforces exact secret-ID Entra RBAC without secrets/list, and Azure Key Vault trusted-services bypass does not cover Flex Consumption Function apps without VNet integration."
   - id: AZU-0051
     paths:
       - "modules/network/main.tf"

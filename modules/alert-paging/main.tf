@@ -228,6 +228,13 @@ resource "azurerm_key_vault" "paging" {
   soft_delete_retention_days    = var.key_vault_soft_delete_retention_days
   public_network_access_enabled = true
   tags                          = local.common_tags
+
+  network_acls {
+    default_action             = var.storage_network_default_action
+    bypass                     = "AzureServices"
+    ip_rules                   = var.allowed_operator_ip_prefixes
+    virtual_network_subnet_ids = var.allowed_subnet_ids
+  }
 }
 
 # ---------------------------------------------------------------------------------------------
