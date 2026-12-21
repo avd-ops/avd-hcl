@@ -5,6 +5,9 @@ Part of [avd-ops](https://avd-ops.dev/), the open toolkit for Azure Virtual Desk
 > **Community research project. Use at your own risk. No warranty.** Provided as is, with no warranty. Not affiliated with
 > or endorsed by the author's employer, Microsoft, HashiCorp or Nerdio.
 
+> [!NOTE]
+> **Retired read-only under [ADR 0053](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md).** No OpenTofu port or further HCL feature development is planned here. For new greenfield Azure Virtual Desktop deployments, adopt [Azure/FederalAVD](https://github.com/Azure/FederalAVD) or upstream [Azure Verified Modules (AVM)](https://aka.ms/avm). The active `avd-ops` measurement, benchmarking, remediation, and governed automation tools (`avd-current-state`, `avd-assess`, `avd-benchmark`, `avd-remediate`, `avd-second-brain`, and `avd-swarm`) work against any AVD estate regardless of deployer.
+
 Native Azure Virtual Desktop, deployed and operated with the HashiCorp stack: Terraform for the
 estate, Packer for golden images, Azure Key Vault and managed identities for secrets (no Vault
 server, decision 0004), and Ansible only if it turns out to earn its place. No vendor management plane sits in the path.
